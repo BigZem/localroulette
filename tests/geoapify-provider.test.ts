@@ -67,8 +67,11 @@ test('surprise search draws from separate real place categories', async () => {
   const previousKey = process.env.GEOAPIFY_API_KEY;
   process.env.GEOAPIFY_API_KEY = 'fixture-secret';
   const received = new Set<string>();
+  const urls: URL[] = [];
   globalThis.fetch = async input => {
-    const categories = new URL(String(input)).searchParams.get('categories') ?? '';
+    const url = new URL(String(input));
+    urls.push(url);
+    const categories = url.searchParams.get('categories') ?? '';
     const category = categories.includes('catering.restaurant') ? 'food'
       : categories.includes('leisure.park') ? 'outdoor' : 'nightlife';
     received.add(category);
@@ -83,6 +86,10 @@ test('surprise search draws from separate real place categories', async () => {
     for (const category of ['food', 'outdoor', 'nightlife'])
       assert.ok(result.activities.some(item => item.id === `geo-${category}-fixture_${category}`));
     assert.deepEqual(received, new Set(['food', 'outdoor', 'nightlife']));
+    assert.equal(urls.length, 6);
+    assert.ok(urls.some(url => url.searchParams.get('bias') === 'proximity:-1.067,54.616'));
+    assert.ok(urls.some(url => url.searchParams.get('bias') === 'proximity:-1.2129,54.6857'));
+    assert.ok(urls.every(url => url.searchParams.get('filter') === 'circle:-1.235,54.5742,32187'));
   } finally {
     globalThis.fetch = originalFetch;
     if (previousKey === undefined) delete process.env.GEOAPIFY_API_KEY; else process.env.GEOAPIFY_API_KEY = previousKey;

@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { discover, SURPRISE_PLACE_GROUPS } from '@/lib/discovery.ts';
+import { discover, geoapifyRequests } from '@/lib/discovery.ts';
 import { dedupe } from '@/lib/domain.ts';
-import { searchGeoapify } from '@/lib/providers/geoapify.ts';
 import { DEFAULT_FILTERS, RADIUS_CHOICES, type CategoryChoice, type When } from '@/lib/types.ts';
 
 export const runtime = 'nodejs';
@@ -21,9 +20,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     const result = await discover({ ...DEFAULT_FILTERS, location: 'Middlesbrough', radius: radius as typeof RADIUS_CHOICES[number],
       budget: 'any', audience: 'friends', when: when as When, category: category as CategoryChoice, demo: false });
     const providerAvailable = !result.warnings.some(warning => /^(Geoapify|OpenStreetMap|Live place search)/.test(warning));
-    const candidateGroups = category === 'surprise' ? SURPRISE_PLACE_GROUPS : [[category as Exclude<CategoryChoice, 'events' | 'surprise'>]];
     const candidates = providerAvailable && process.env.GEOAPIFY_API_KEY
-      ? dedupe((await Promise.all(candidateGroups.map(group => searchGeoapify(result.searchedFrom.lat, result.searchedFrom.lon, radius, group, process.env.GEOAPIFY_API_KEY!)))).flat())
+      ? dedupe((await Promise.all(geoapifyRequests(result.searchedFrom.lat, result.searchedFrom.lon, radius,
+        category as CategoryChoice, process.env.GEOAPIFY_API_KEY))).flat())
       : null;
     const byCategory = Object.fromEntries([...new Set(result.activities.map(item => item.category))]
       .map(value => [value, result.activities.filter(item => item.category === value).length]));

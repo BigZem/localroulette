@@ -4,16 +4,33 @@ import { curatedActivities } from './providers/curated.ts';
 import { demoActivities } from './providers/demo.ts';
 import { resolveLocation } from './providers/geo.ts';
 import { getGeoapify, searchGeoapify } from './providers/geoapify.ts';
+import { TOWNS } from './providers/geo.ts';
 import { getOsm, searchOsm } from './providers/osm.ts';
 import { getTicketmaster, searchTicketmaster } from './providers/ticketmaster.ts';
 
 const recent = new Map<string, Activity>();
-// Four bounded requests protect the free-tier quota while avoiding a single
+// Four category requests protect the free-tier quota while avoiding a single
 // food-heavy response swallowing the more unusual Teesside choices.
 export const SURPRISE_PLACE_GROUPS = [
   ['food'], ['nightlife'], ['outdoor', 'hidden'], ['entertainment', 'sport', 'culture', 'family'],
 ] as const satisfies ReadonlyArray<ReadonlyArray<Exclude<CategoryChoice, 'surprise' | 'events'>>>;
 export interface DiscoveryResult { activities: Activity[]; count: number; demo: boolean; warnings: string[]; searchedFrom: { lat: number; lon: number } }
+
+export function geoapifyRequests(lat: number, lon: number, miles: number, category: CategoryChoice, apiKey: string): Promise<Activity[]>[] {
+  if (category === 'events') return [];
+  if (category !== 'surprise') return [searchGeoapify(lat, lon, miles, category, apiKey)];
+  const requests: Promise<Activity[]>[] = SURPRISE_PLACE_GROUPS.map(group => searchGeoapify(lat, lon, miles, group, apiKey));
+  // Broad single-centre queries are optimized by the provider and can miss
+  // other towns inside the radius. Two nearby biases add regional variety
+  // without an unbounded grid of API requests on every spin.
+  if (miles >= 20 && distanceMiles(lat, lon, ...TOWNS.middlesbrough!) <= 20) {
+    for (const town of [TOWNS.redcar!, TOWNS.hartlepool!]) {
+      const distance = distanceMiles(lat, lon, ...town);
+      if (distance >= 3 && distance <= miles) requests.push(searchGeoapify(lat, lon, miles, 'surprise', apiKey, town));
+    }
+  }
+  return requests;
+}
 
 export async function discover(filters: Filters): Promise<DiscoveryResult> {
   const [lat, lon] = await resolveLocation(filters);
@@ -24,9 +41,7 @@ export async function discover(filters: Filters): Promise<DiscoveryResult> {
     const providers: Array<Promise<Activity[]>> = [];
     if (filters.category !== 'events') {
       const placeKey = process.env.GEOAPIFY_API_KEY?.trim();
-      if (placeKey && filters.category === 'surprise')
-        for (const group of SURPRISE_PLACE_GROUPS) providers.push(searchGeoapify(lat, lon, filters.radius, group, placeKey));
-      else if (placeKey) providers.push(searchGeoapify(lat, lon, filters.radius, filters.category, placeKey));
+      if (placeKey) providers.push(...geoapifyRequests(lat, lon, filters.radius, filters.category, placeKey));
       else if (process.env.ENABLE_PUBLIC_OVERPASS === 'true') providers.push(searchOsm(lat, lon, filters.radius, filters.category));
       else warnings.push('Live place search needs a Geoapify API key. Try the clearly labelled demonstration ideas until it is configured.');
     }

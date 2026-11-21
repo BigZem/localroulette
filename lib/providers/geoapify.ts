@@ -72,11 +72,12 @@ export function normaliseGeoapify(feature: GeoFeature, selected: CategoryChoice 
   };
 }
 
-export async function searchGeoapify(lat: number, lon: number, miles: number, category: CategoryChoice | readonly PlaceCategory[], apiKey: string): Promise<Activity[]> {
+export async function searchGeoapify(lat: number, lon: number, miles: number, category: CategoryChoice | readonly PlaceCategory[], apiKey: string,
+  bias?: readonly [number, number]): Promise<Activity[]> {
   if (category === 'events') return [];
   const group = isGroup(category);
   const scope = group ? category.join('+') : category;
-  const key = `geoapify:${lat.toFixed(4)}:${lon.toFixed(4)}:${miles}:${scope}`;
+  const key = `geoapify:${lat.toFixed(4)}:${lon.toFixed(4)}:${miles}:${scope}:${bias?.join(',') ?? 'origin'}`;
   const hit = cached<Activity[]>(key);
   if (hit) return hit;
   const startAt = Math.max(Date.now(), nextCall);
@@ -85,7 +86,7 @@ export async function searchGeoapify(lat: number, lon: number, miles: number, ca
   const radius = Math.round(miles * 1609.344);
   const limit = group || miles > 10 || category === 'surprise' ? 200 : LOCAL_LIMITS[category];
   const params = new URLSearchParams({ categories: geoapifyCategories(category), conditions: 'named', filter: `circle:${lon},${lat},${radius}`,
-    bias: `proximity:${lon},${lat}`, limit: String(limit), apiKey });
+    bias: `proximity:${bias?.[1] ?? lon},${bias?.[0] ?? lat}`, limit: String(limit), apiKey });
   const response = await timedFetch(`https://api.geoapify.com/v2/places?${params}`, {}, 9000);
   if (!response.ok) throw new Error(response.status === 429 ? 'Geoapify rate limit reached.' : 'Geoapify places are temporarily unavailable.');
   const data = await response.json() as { features?: GeoFeature[] };
