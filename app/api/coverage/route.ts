@@ -14,7 +14,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const when = params.get('when') ?? 'anytime';
   if (!CATEGORIES.has(category))
     return NextResponse.json({ error: 'Choose a place category or surprise.' }, { status: 400 });
-  if (!RADIUS_CHOICES.includes(radius as typeof RADIUS_CHOICES[number]) || !['anytime', 'today', 'daytime', 'tonight'].includes(when))
+  if (!RADIUS_CHOICES.includes(radius as typeof RADIUS_CHOICES[number]) || !['anytime', 'today', 'daytime', 'nightideas', 'tonight'].includes(when))
     return NextResponse.json({ error: 'Choose a supported radius and time.' }, { status: 400 });
   try {
     const result = await discover({ ...DEFAULT_FILTERS, location: 'Middlesbrough', radius: radius as typeof RADIUS_CHOICES[number],

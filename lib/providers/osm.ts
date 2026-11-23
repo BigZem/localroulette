@@ -12,7 +12,7 @@ const OVERPASS_ENDPOINTS = [
 
 const OSM_SEARCH: Record<Exclude<Category, 'events'>, { tag: string; value: string }> = {
   food: { tag: 'amenity', value: 'restaurant|cafe|fast_food' },
-  nightlife: { tag: 'amenity', value: 'pub|bar' },
+  nightlife: { tag: 'amenity', value: 'pub|bar|nightclub' },
   entertainment: { tag: 'amenity', value: 'cinema|theatre|arts_centre' },
   culture: { tag: 'tourism', value: 'museum|gallery' },
   hidden: { tag: 'tourism', value: 'attraction|viewpoint' },
@@ -30,7 +30,7 @@ export function osmQuery(lat: number, lon: number, miles: number, category: Excl
 
 function categoryFor(tags: Record<string, string>): Category | null {
   if (['restaurant', 'cafe', 'fast_food'].includes(tags.amenity ?? '')) return 'food';
-  if (['pub', 'bar'].includes(tags.amenity ?? '')) return 'nightlife';
+  if (['pub', 'bar', 'nightclub'].includes(tags.amenity ?? '')) return 'nightlife';
   if (['cinema', 'theatre', 'arts_centre'].includes(tags.amenity ?? '')) return 'entertainment';
   if (['museum', 'gallery'].includes(tags.tourism ?? '')) return 'culture';
   if (['attraction', 'viewpoint'].includes(tags.tourism ?? '')) return 'hidden';

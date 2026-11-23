@@ -19,6 +19,11 @@ test('OSM family suitability requires a child-specific tag', () => {
   assert.equal(park?.audiences.includes('family'), false);
   assert.equal(playground?.audiences.includes('family'), true);
 });
+test('OSM nightclubs are classified as nightlife', () => {
+  const club = normaliseOsm({ type: 'node', id: 3, lat: 54.5, lon: -1.2, tags: { name: 'Fixture Club', amenity: 'nightclub' } });
+  assert.equal(club?.category, 'nightlife');
+  assert.equal(club?.openingHours, undefined);
+});
 test('category searches ask OSM for relevant tags before the result cap', () => {
   const outdoor = osmQuery(54.5742, -1.235, 10, 'outdoor');
   assert.match(outdoor, /leisure~"park\|nature_reserve\|garden"/);

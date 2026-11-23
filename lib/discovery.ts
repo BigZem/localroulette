@@ -58,6 +58,8 @@ export async function discover(filters: Filters): Promise<DiscoveryResult> {
   }
   items = dedupe(items.map(item => ({ ...item, distanceMiles: Math.round(distanceMiles(lat, lon, item.lat, item.lon) * 10) / 10 })));
   items = eligible(items, filters);
+  if (filters.when === 'nightideas' && items.some(item => !item.openingHours && !item.startsAt && item.category === 'nightlife'))
+    warnings.push('Some nightlife ideas have no listed hours and may be closed tonight. Check with the venue before setting off.');
   for (const item of items) recent.set(item.id, item);
   if (recent.size > 1000) recent.clear();
   return { activities: items, count: items.length, demo: filters.demo, warnings, searchedFrom: { lat, lon } };

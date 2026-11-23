@@ -44,6 +44,16 @@ test('daytime and tonight separate daytime visits from evening choices', () => {
   assert.equal(eligible([event], { ...daytime, category: 'events' }, atNoon).length, 1);
   assert.equal(eligible([event], { ...tonight, category: 'events' }, atNoon).length, 0);
 });
+test('night out suggests nightlife with unknown hours without treating it as open tonight', () => {
+  const now = new Date('2026-11-23T19:00:00Z');
+  const club: Activity = { ...place, id: 'nightclub', name: 'Fixture Club', category: 'nightlife', openingHours: undefined };
+  const cafe: Activity = { ...place, id: 'cafe', openingHours: undefined };
+  const closedBar: Activity = { ...club, id: 'closed-bar', openingHours: 'Mo 10:00-17:00' };
+  const choices = [club, cafe, closedBar];
+  assert.deepEqual(eligible(choices, { ...DEFAULT_FILTERS, when: 'nightideas' }, now).map(item => item.id), ['nightclub']);
+  assert.deepEqual(eligible(choices, { ...DEFAULT_FILTERS, when: 'tonight' }, now), []);
+  assert.deepEqual(eligible(choices, { ...DEFAULT_FILTERS, when: 'now' }, now), []);
+});
 test('overnight venue hours count for today and after midnight', () => {
   const pub: Activity = { ...place, category: 'nightlife', openingHours: 'Th 16:00-02:00' };
   const thursday = new Date('2026-11-19T15:30:00Z');
@@ -52,6 +62,8 @@ test('overnight venue hours count for today and after midnight', () => {
   const fridayNight = new Date('2026-11-20T01:00:00Z');
   assert.equal(eligible([pub], { ...DEFAULT_FILTERS, category: 'nightlife', when: 'now' }, fridayNight).length, 1);
   assert.equal(eligible([pub], { ...DEFAULT_FILTERS, category: 'nightlife', when: 'today' }, fridayNight).length, 1);
+  assert.equal(eligible([pub], { ...DEFAULT_FILTERS, category: 'nightlife', when: 'tonight' }, fridayNight).length, 1);
+  assert.equal(eligible([pub], { ...DEFAULT_FILTERS, category: 'nightlife', when: 'nightideas' }, fridayNight).length, 1);
 });
 test('reviewed places have sources and the museum last-admission cutoff is honoured', () => {
   assert.equal(curatedActivities.length, 25);

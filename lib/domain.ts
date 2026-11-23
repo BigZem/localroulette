@@ -87,7 +87,7 @@ function matchesTime(activity: Activity, filters: Filters, now: Date): boolean {
     if (filters.when === 'today') return date === today;
     if (filters.when === 'daytime') return date === today && ukMinutes(now) < 1080 && ukMinutes(start) < 1080;
     if (filters.when === 'now') return start <= now && end !== null && end > now;
-    if (filters.when === 'tonight') return date === today && ukMinutes(start) >= 1080;
+    if (filters.when === 'tonight' || filters.when === 'nightideas') return date === today && ukMinutes(start) >= 1080;
     const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
     const saturday = new Date(`${today}T12:00:00Z`);
     saturday.setUTCDate(saturday.getUTCDate() + (6 - weekday + 7) % 7);
@@ -95,7 +95,7 @@ function matchesTime(activity: Activity, filters: Filters, now: Date): boolean {
     return date === ukDate(saturday) || date === ukDate(sunday);
   }
   if (filters.when === 'anytime') return true;
-  if (!activity.openingHours) return false;
+  if (!activity.openingHours) return filters.when === 'nightideas' && activity.category === 'nightlife';
   if (filters.when === 'date' && filters.date) return periodsOnDate(activity.openingHours, filters.date).length > 0;
   if (filters.when === 'weekend') {
     const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
@@ -112,6 +112,7 @@ function matchesTime(activity: Activity, filters: Filters, now: Date): boolean {
   if (filters.when === 'now') return periods.some(([a, b]) => a <= minute && b > minute);
   if (filters.when === 'today') return periods.some(([, b]) => b > minute);
   if (filters.when === 'daytime') return minute < 1080 && periods.some(([a, b]) => a < 1080 && b > minute);
+  if (minute < 360 && periods.some(([a, b]) => a <= minute && b > minute)) return true;
   return periods.some(([a, b]) => a < 1440 && b > Math.max(1080, minute));
 }
 

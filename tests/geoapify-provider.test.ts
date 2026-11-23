@@ -17,6 +17,15 @@ test('Geoapify category queries target the selected activity type', () => {
   assert.match(geoapifyCategories('food'), /catering\.cafe/);
   assert.doesNotMatch(geoapifyCategories('food'), /leisure\.park/);
   assert.match(geoapifyCategories('outdoor'), /leisure\.park/);
+  assert.match(geoapifyCategories('nightlife'), /adult\.nightclub/);
+});
+
+test('Geoapify recognises nightclubs without inventing opening hours', () => {
+  const club = normaliseGeoapify({ ...feature, properties: { ...feature.properties,
+    place_id: 'nightclub_01', name: 'Fixture Nightclub', categories: ['adult.nightclub'], opening_hours: undefined } }, 'nightlife');
+  assert.equal(club?.category, 'nightlife');
+  assert.equal(club?.openingHours, undefined);
+  assert.match(club?.description ?? '', /Check tonight’s opening/);
 });
 
 test('Geoapify normalisation preserves attribution and unknown prices', () => {

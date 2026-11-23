@@ -14,7 +14,7 @@ interface GeoFeature {
 
 const CATEGORY_KEYS: Record<PlaceCategory, string[]> = {
   food: ['catering.restaurant', 'catering.cafe', 'catering.fast_food', 'catering.food_court', 'catering.ice_cream'],
-  nightlife: ['catering.pub', 'catering.bar', 'catering.taproom', 'catering.biergarten'],
+  nightlife: ['adult.nightclub', 'catering.pub', 'catering.bar', 'catering.taproom', 'catering.biergarten'],
   entertainment: ['entertainment.cinema', 'entertainment.culture.theatre', 'entertainment.bowling_alley', 'entertainment.escape_game',
     'entertainment.amusement_arcade', 'entertainment.miniature_golf', 'entertainment.activity_park', 'entertainment.planetarium'],
   culture: ['entertainment.museum', 'entertainment.culture.gallery', 'entertainment.culture.arts_centre'],
@@ -62,7 +62,9 @@ export function normaliseGeoapify(feature: GeoFeature, selected: CategoryChoice 
   const freeEntry = raw.fee === 'no';
   return {
     id: `geo-${category}-${properties.place_id}`, name: properties.name,
-    description: properties.description || 'A place listed by Geoapify using OpenStreetMap data. Confirm details before visiting.',
+    description: properties.description || (categories.includes('adult.nightclub')
+      ? 'A nightclub listed by Geoapify using OpenStreetMap data. Check tonight’s opening and entry details before visiting.'
+      : 'A place listed by Geoapify using OpenStreetMap data. Confirm details before visiting.'),
     category, lat, lon, town: properties.city || properties.town || properties.suburb || 'Nearby',
     address: properties.formatted, organiser: properties.operator, openingHours,
     pricePence: freeEntry ? 0 : undefined,
